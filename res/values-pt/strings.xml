@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Ponteiro inteligente</string>
+
+    <string name="hint">Clique no que quiser ou arraste sobre uma área. Esc fecha.</string>
+    <string name="hint_secure">Janelas protegidas aparecem pretas. Arraste sobre uma área para escolher.</string>
+    <string name="selected_count">%1$d selecionados</string>
+    <string name="too_many">Você pode escolher até 10 itens.</string>
+    <string name="close">Fechar</string>
+
+    <string name="action_copy">Copiar</string>
+    <string name="action_copy_all">Copiar tudo</string>
+    <string name="action_search">Pesquisar</string>
+    <string name="action_translate">Traduzir</string>
+    <string name="action_define">Definir</string>
+    <string name="action_share">Compartilhar</string>
+    <string name="action_open">Abrir</string>
+    <string name="action_copy_link">Copiar link</string>
+    <string name="action_save">Salvar</string>
+    <string name="action_find_text">Texto da imagem</string>
+    <string name="action_open_with">Abrir com</string>
+    <string name="action_ask">Perguntar</string>
+    <string name="copied">Copiado. Cole com Ctrl+V.</string>
+    <string name="saved">Salvo em Imagens.</string>
+    <string name="failed">Não deu certo. Tente de novo.</string>
+    <string name="image_label">Imagem</string>
+
+    <string name="ask_hint">Pergunte sobre o que você escolheu</string>
+    <string name="ask_send">Enviar</string>
+    <string name="ask_waiting">Esperando a resposta.</string>
+    <string name="ask_failed">O assistente não respondeu. Confira o endereço dele nas configurações do Ponteiro inteligente.</string>
+
+    <string name="settings_title">Ponteiro inteligente</string>
+    <string name="settings_enabled">Usar o ponteiro inteligente</string>
+    <string name="settings_enabled_summary">Sacuda o ponteiro ou aperte Meta+G para agir sobre o que está embaixo dele.</string>
+    <string name="settings_shake">Abrir ao sacudir o ponteiro</string>
+    <string name="settings_sensitivity">Sensibilidade da sacudida</string>
+    <string name="sensitivity_low">Baixa</string>
+    <string name="sensitivity_medium">Média</string>
+    <string name="sensitivity_high">Alta</string>
+    <string name="settings_assistant">Assistente</string>
+    <string name="settings_assistant_summary">Copiar, pesquisar, compartilhar e as outras ações funcionam sem assistente.</string>
+    <string name="assistant_none">Nenhum</string>
+    <string name="assistant_openai">Assistente neste computador ou na rede</string>
+    <string name="settings_endpoint">Endereço</string>
+    <string name="settings_endpoint_hint">http://127.0.0.1:8080/v1</string>
+    <string name="settings_model">Modelo</string>
+    <string name="settings_send_images">Enviar imagens ao assistente</string>
+    <string name="settings_save">Salvar</string>
+    <string name="settings_saved">Salvo.</string>
+</resources>

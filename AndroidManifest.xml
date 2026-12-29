@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="org.lineageos.pcsmartpointer">
+
+    <!-- ContextualSearchManager.startContextualSearch: the service takes the screenshot and the windows'
+         text (AssistStructure) and starts PointerActivity with them. -->
+    <uses-permission android:name="android.permission.ACCESS_CONTEXTUAL_SEARCH" />
+    <!-- The switches SystemUI reads (pc_smart_pointer_*), written from SettingsActivity. -->
+    <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" />
+    <!-- Only the optional assistant endpoint the person types in (a local server). -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
+    <!-- The apps the actions hand the selection to. -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.PROCESS_TEXT" />
+            <data android:mimeType="text/plain" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.WEB_SEARCH" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.TRANSLATE" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.DEFINE" />
+        </intent>
+        <intent>
+            <action android:name="org.lineageos.pc.action.RECOGNIZE_TEXT" />
+            <data android:mimeType="image/*" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="https" />
+        </intent>
+    </queries>
+
+    <!-- Cleartext: local assistant servers (llama.cpp, Ollama) listen on plain http. -->
+    <application
+        android:label="@string/app_name"
+        android:icon="@mipmap/ic_launcher"
+        android:supportsRtl="true"
+        android:allowBackup="false"
+        android:usesCleartextTraffic="true"
+        android:theme="@style/Theme.PcSmartPointer">
+
+        <!-- Started only by the contextual search service, on behalf of a holder of
+             ACCESS_CONTEXTUAL_SEARCH (TriggerReceiver here, Launcher3). -->
+        <activity
+            android:name=".PointerActivity"
+            android:exported="true"
+            android:permission="android.permission.ACCESS_CONTEXTUAL_SEARCH"
+            android:theme="@style/Theme.PcSmartPointer.Overlay"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:launchMode="singleTask"
+            android:taskAffinity="org.lineageos.pcsmartpointer.pointer"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|density">
+            <intent-filter>
+                <action android:name="android.app.contextualsearch.action.LAUNCH_CONTEXTUAL_SEARCH" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
+        <!-- Opened from Settings (System, Mouse and touchpad, Smart pointer) and from the app list entry. -->
+        <activity
+            android:name=".SettingsActivity"
+            android:exported="true"
+            android:label="@string/settings_title">
+            <intent-filter>
+                <action android:name="org.lineageos.pcsmartpointer.action.SETTINGS" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
+        <!-- SystemUI sends it in the person's user on a pointer shake or Meta+G. -->
+        <receiver
+            android:name=".TriggerReceiver"
+            android:exported="true"
+            android:permission="android.permission.STATUS_BAR_SERVICE">
+            <intent-filter>
+                <action android:name="org.lineageos.pcsmartpointer.action.TRIGGER" />
+            </intent-filter>
+        </receiver>
+
+        <!-- Images copied, shared or sent to another app: they read them through it. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="org.lineageos.pcsmartpointer.files"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
+    </application>
+</manifest>

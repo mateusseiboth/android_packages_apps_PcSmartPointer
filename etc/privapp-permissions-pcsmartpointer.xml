@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Privileged permissions of Smart pointer (PcSmartPointer, system_ext priv-app): starting the contextual
+     search service, which takes the screenshot and the windows' text for it, and writing its own switches
+     (pc_smart_pointer_*), which SystemUI reads. -->
+<permissions>
+    <privapp-permissions package="org.lineageos.pcsmartpointer">
+        <permission name="android.permission.ACCESS_CONTEXTUAL_SEARCH" />
+        <permission name="android.permission.WRITE_SECURE_SETTINGS" />
+    </privapp-permissions>
+</permissions>

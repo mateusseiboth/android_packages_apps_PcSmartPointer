@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Smart pointer</string>
+
+    <!-- The frozen screen. -->
+    <string name="hint">Click what you want or drag over an area. Esc closes.</string>
+    <string name="hint_secure">Protected windows show up black. Drag over an area to pick it.</string>
+    <string name="selected_count">%1$d selected</string>
+    <string name="too_many">You can pick up to 10 items.</string>
+    <string name="close">Close</string>
+
+    <!-- Actions. -->
+    <string name="action_copy">Copy</string>
+    <string name="action_copy_all">Copy all</string>
+    <string name="action_search">Search</string>
+    <string name="action_translate">Translate</string>
+    <string name="action_define">Define</string>
+    <string name="action_share">Share</string>
+    <string name="action_open">Open</string>
+    <string name="action_copy_link">Copy link</string>
+    <string name="action_save">Save</string>
+    <string name="action_find_text">Text in image</string>
+    <string name="action_open_with">Open with</string>
+    <string name="action_ask">Ask</string>
+    <string name="copied">Copied. Paste it with Ctrl+V.</string>
+    <string name="saved">Saved in Pictures.</string>
+    <string name="failed">That did not work. Try again.</string>
+    <string name="image_label">Image</string>
+
+    <!-- The assistant. -->
+    <string name="ask_hint">Ask about what you picked</string>
+    <string name="ask_send">Send</string>
+    <string name="ask_waiting">Waiting for the answer.</string>
+    <string name="ask_failed">The assistant did not answer. Check its address in Smart pointer settings.</string>
+
+    <!-- Settings. -->
+    <string name="settings_title">Smart pointer</string>
+    <string name="settings_enabled">Use smart pointer</string>
+    <string name="settings_enabled_summary">Shake the pointer or press Meta+G to act on what is under it.</string>
+    <string name="settings_shake">Open by shaking the pointer</string>
+    <string name="settings_sensitivity">Shake sensitivity</string>
+    <string name="sensitivity_low">Low</string>
+    <string name="sensitivity_medium">Medium</string>
+    <string name="sensitivity_high">High</string>
+    <string name="settings_assistant">Assistant</string>
+    <string name="settings_assistant_summary">Copy, search, share and the other actions work without an assistant.</string>
+    <string name="assistant_none">None</string>
+    <string name="assistant_openai">Assistant on this computer or network</string>
+    <string name="settings_endpoint">Address</string>
+    <string name="settings_endpoint_hint">http://127.0.0.1:8080/v1</string>
+    <string name="settings_model">Model</string>
+    <string name="settings_send_images">Send pictures to the assistant</string>
+    <string name="settings_save">Save</string>
+    <string name="settings_saved">Saved.</string>
+</resources>

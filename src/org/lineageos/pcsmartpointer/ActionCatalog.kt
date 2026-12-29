@@ -1,0 +1,187 @@
+package org.lineageos.pcsmartpointer
+
+import android.app.SearchManager
+import android.content.ActivityNotFoundException
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.ComponentName
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.util.Log
+
+/** One button of the action bar. */
+class PointerAction(val label: CharSequence, val run: (ActionHost) -> Unit)
+
+/**
+ * The actions for what was picked: a table from kind to its actions, and the ones that hold for several
+ * picks at once. An action that needs another app (search, translate, define, text in image) shows only
+ * when an installed app takes it, so nothing on the bar leads nowhere.
+ */
+object ActionCatalog {
+    private const val TAG = "PcSmartPointer"
+
+    /** Answered by an app that reads text in an image (PcViewer with its text recognition). */
+    const val ACTION_RECOGNIZE_TEXT = "org.lineageos.pc.action.RECOGNIZE_TEXT"
+
+    private const val TEXT_MIME = "text/plain"
+    private const val IMAGE_MIME = "image/png"
+
+    private val BY_KIND: Map<TargetKind, (ActionHost, Target) -> List<PointerAction>> = mapOf(
+        TargetKind.TEXT to ::buildTextActions,
+        TargetKind.LINK to ::buildLinkActions,
+        TargetKind.IMAGE to ::buildImageActions,
+        TargetKind.REGION to ::buildImageActions,
+        TargetKind.FILE to ::buildFileActions,
+    )
+
+    fun buildActions(host: ActionHost, selection: List<Target>, hasAssistant: Boolean): List<PointerAction> {
+        val actions = selection.singleOrNull()
+            ?.let { BY_KIND.getValue(it.kind)(host, it) }
+            ?: buildGroupActions(host, selection)
+        return actions + listOfNotNull(buildAskAction(host, selection).takeIf { hasAssistant })
+    }
+
+    private fun buildTextActions(host: ActionHost, target: Target): List<PointerAction> {
+        val text = target.text.orEmpty()
+        val fixed = listOfNotNull(
+            action(host, R.string.action_copy) { copyText(it, text) },
+            startIfAny(host, R.string.action_search, Intent(Intent.ACTION_WEB_SEARCH).putExtra(SearchManager.QUERY, text)),
+            startIfAny(host, R.string.action_translate, Intent(Intent.ACTION_TRANSLATE).putExtra(Intent.EXTRA_TEXT, text)),
+            startIfAny(host, R.string.action_define, Intent(Intent.ACTION_DEFINE).putExtra(Intent.EXTRA_TEXT, text)),
+            action(host, R.string.action_share) { share(it, buildTextShare(text)) },
+        )
+        return fixed + buildProcessTextActions(host, text)
+    }
+
+    private fun buildLinkActions(host: ActionHost, target: Target): List<PointerAction> {
+        val url = target.url ?: target.text.orEmpty()
+        val view = Intent(Intent.ACTION_VIEW, TargetFinder.parseLink(url))
+        return listOfNotNull(
+            startIfAny(host, R.string.action_open, view),
+            action(host, R.string.action_copy_link) { copyText(it, url) },
+            action(host, R.string.action_share) { share(it, buildTextShare(url)) },
+        ) + listOfNotNull(target.text?.takeIf { it != url }?.let { text ->
+            action(host, R.string.action_copy) { copyText(it, text) }
+        })
+    }
+
+    private fun buildImageActions(host: ActionHost, target: Target): List<PointerAction> {
+        val recognize = Intent(ACTION_RECOGNIZE_TEXT).setType(IMAGE_MIME)
+        return listOfNotNull(
+            action(host, R.string.action_copy) { withImage(it, target) { uri -> copyImage(it, uri) } },
+            action(host, R.string.action_save) { saveImage(it, target) },
+            action(host, R.string.action_share) {
+                withImage(it, target) { uri -> share(it, buildImageShare(uri)) }
+            },
+            recognize.takeIf { isResolvable(host, it) }?.let {
+                action(host, R.string.action_find_text) { h ->
+                    withImage(h, target) { uri -> start(h, buildImageIntent(recognize, uri)) }
+                }
+            },
+        )
+    }
+
+    private fun buildFileActions(host: ActionHost, target: Target): List<PointerAction> {
+        val uri = target.uri ?: return emptyList()
+        val type = target.mimeType ?: host.activity.contentResolver.getType(uri)
+        val view = Intent(Intent.ACTION_VIEW).setDataAndType(uri, type)
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        val send = Intent(Intent.ACTION_SEND).setType(type).putExtra(Intent.EXTRA_STREAM, uri)
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        return listOf(
+            action(host, R.string.action_open_with) { start(it, Intent.createChooser(view, null)) },
+            action(host, R.string.action_share) { share(it, send) },
+            action(host, R.string.action_copy) { copyUri(it, uri) },
+        )
+    }
+
+    /** Several picks: their texts together, and sharing them. */
+    private fun buildGroupActions(host: ActionHost, selection: List<Target>): List<PointerAction> {
+        val text = selection.mapNotNull { it.text ?: it.url }.joinToString("\n")
+        if (text.isEmpty()) return emptyList()
+        return listOf(
+            action(host, R.string.action_copy_all) { copyText(it, text) },
+            action(host, R.string.action_share) { share(it, buildTextShare(text)) },
+        )
+    }
+
+    private fun buildAskAction(host: ActionHost, selection: List<Target>): PointerAction =
+        action(host, R.string.action_ask) { it.openAssistant(selection) }
+
+    /** Every app that offers to work on selected text (dictionaries, translators), as in a text menu. */
+    private fun buildProcessTextActions(host: ActionHost, text: String): List<PointerAction> {
+        val pm = host.activity.packageManager
+        val query = Intent(Intent.ACTION_PROCESS_TEXT).setType(TEXT_MIME)
+        return pm.queryIntentActivities(query, PackageManager.ResolveInfoFlags.of(0)).map { info ->
+            val component = ComponentName(info.activityInfo.packageName, info.activityInfo.name)
+            val intent = Intent(query).setComponent(component)
+                .putExtra(Intent.EXTRA_PROCESS_TEXT, text)
+                .putExtra(Intent.EXTRA_PROCESS_TEXT_READONLY, true)
+            PointerAction(info.loadLabel(pm)) { start(it, intent) }
+        }
+    }
+
+    private fun action(host: ActionHost, resId: Int, run: (ActionHost) -> Unit): PointerAction =
+        PointerAction(host.activity.getText(resId), run)
+
+    private fun startIfAny(host: ActionHost, resId: Int, intent: Intent): PointerAction? =
+        intent.takeIf { isResolvable(host, it) }?.let { action(host, resId) { h -> start(h, it) } }
+
+    private fun isResolvable(host: ActionHost, intent: Intent): Boolean =
+        host.activity.packageManager
+            .queryIntentActivities(intent, PackageManager.ResolveInfoFlags.of(0))
+            .isNotEmpty()
+
+    private fun start(host: ActionHost, intent: Intent) {
+        try {
+            host.activity.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            host.close()
+        } catch (e: ActivityNotFoundException) {
+            Log.w(TAG, "No app took $intent", e)
+            host.showMessage(R.string.failed)
+        }
+    }
+
+    private fun share(host: ActionHost, intent: Intent) = start(host, Intent.createChooser(intent, null))
+
+    private fun buildTextShare(text: String): Intent =
+        Intent(Intent.ACTION_SEND).setType(TEXT_MIME).putExtra(Intent.EXTRA_TEXT, text)
+
+    private fun buildImageShare(uri: Uri): Intent = buildImageIntent(Intent(Intent.ACTION_SEND), uri)
+
+    private fun buildImageIntent(base: Intent, uri: Uri): Intent =
+        Intent(base).setType(IMAGE_MIME)
+            .putExtra(Intent.EXTRA_STREAM, uri)
+            .setClipData(ClipData.newRawUri(null, uri))
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+
+    private fun copyText(host: ActionHost, text: String) =
+        copyClip(host, ClipData.newPlainText(host.activity.getText(R.string.app_name), text))
+
+    private fun copyUri(host: ActionHost, uri: Uri) =
+        copyClip(host, ClipData.newUri(host.activity.contentResolver, host.activity.getText(R.string.app_name), uri))
+
+    private fun copyImage(host: ActionHost, uri: Uri) =
+        copyClip(host, ClipData.newUri(host.activity.contentResolver, host.activity.getText(R.string.image_label), uri))
+
+    private fun copyClip(host: ActionHost, clip: ClipData) {
+        host.activity.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(clip)
+        host.showMessage(R.string.copied)
+        host.close()
+    }
+
+    private fun saveImage(host: ActionHost, target: Target) {
+        val bitmap = host.cropImage(target)
+        val isSaved = bitmap != null && ImageStore.saveToPictures(host.activity, bitmap)
+        if (!isSaved) return host.showMessage(R.string.failed)
+        host.showMessage(R.string.saved)
+        host.close()
+    }
+
+    /** Runs [then] with a readable uri of the target's image, or says it failed. */
+    private fun withImage(host: ActionHost, target: Target, then: (Uri) -> Unit) {
+        val uri = host.cropImage(target)?.let(host::shareImage)
+        uri?.let(then) ?: host.showMessage(R.string.failed)
+    }
+}

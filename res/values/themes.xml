@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.PcSmartPointer" parent="@android:style/Theme.DeviceDefault.Light" />
+
+    <!-- The frozen screen: edge to edge, no title, under nothing, so screen and screenshot line up. -->
+    <style name="Theme.PcSmartPointer.Overlay" parent="@android:style/Theme.DeviceDefault.NoActionBar.Fullscreen">
+        <item name="android:windowBackground">@android:color/black</item>
+        <item name="android:windowAnimationStyle">@null</item>
+        <item name="android:windowLayoutInDisplayCutoutMode">always</item>
+        <item name="android:windowDisablePreview">true</item>
+    </style>
+
+    <color name="icon_background">#FF2E6B5E</color>
+    <color name="icon_foreground">#FFFFFFFF</color>
+    <color name="selection">#FF7FD3C1</color>
+    <color name="hover">#CCFFFFFF</color>
+    <color name="dim">#8C000000</color>
+    <color name="panel">#F2202124</color>
+    <color name="panel_text">#FFFFFFFF</color>
+</resources>

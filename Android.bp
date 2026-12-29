@@ -1,0 +1,35 @@
+// PcSmartPointer: act on what is under the pointer (copy, search, translate, share, save, ask an assistant).
+// Opened by SystemUI (pointer shake or Meta+G) through the contextual search service, which hands it a
+// screenshot and the text of the windows on screen. Off until switched on. microG edition only: the Google
+// apps edition hides it (device addons/make_addon.py) and uses Google's own pointer.
+package {
+    default_applicable_licenses: ["Android-Apache-2.0"],
+}
+
+android_app {
+    name: "PcSmartPointer",
+    srcs: ["src/**/*.kt"],
+    resource_dirs: ["res"],
+    manifest: "AndroidManifest.xml",
+    platform_apis: true,
+    certificate: "platform",
+    privileged: true,
+    system_ext_specific: true,
+    static_libs: [
+        "androidx.core_core",
+    ],
+    optimize: {
+        optimize: true,
+        shrink_resources: true,
+    },
+    required: [
+        "privapp-permissions-pcsmartpointer.xml",
+    ],
+}
+
+prebuilt_etc {
+    name: "privapp-permissions-pcsmartpointer.xml",
+    src: "etc/privapp-permissions-pcsmartpointer.xml",
+    sub_dir: "permissions",
+    system_ext_specific: true,
+}
