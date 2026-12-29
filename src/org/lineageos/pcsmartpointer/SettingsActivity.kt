@@ -17,7 +17,7 @@ import android.widget.Toast
 import org.lineageos.pcsmartpointer.assistant.AssistantConfig
 
 /**
- * The pointer's preferences: the main switch (also in Settings, System, Mouse and touchpad), the shake
+ * The pointer's preferences: the main switch (also in the Mouse and the Touchpad settings), the shake
  * and its sensitivity, and the optional assistant. Plain views: one screen, nothing to keep in sync.
  */
 class SettingsActivity : Activity() {

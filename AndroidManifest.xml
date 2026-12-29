@@ -62,7 +62,7 @@
             </intent-filter>
         </activity>
 
-        <!-- Opened from Settings (System, Mouse and touchpad, Smart pointer) and from the app list entry. -->
+        <!-- Opened from Settings (Mouse and Touchpad pages, Smart pointer preferences). -->
         <activity
             android:name=".SettingsActivity"
             android:exported="true"

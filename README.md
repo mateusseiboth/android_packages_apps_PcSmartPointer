@@ -19,7 +19,7 @@ Search, Translate, Define and Text in image show only when an installed app take
 It is the open counterpart of the Googlebook's Magic Pointer, without Google and without needing an AI.
 The assistant is optional and pluggable (see below); with none, every other action works.
 
-**Off by default.** Turn it on in Settings, System, Mouse and touchpad, Smart pointer (or in this app's
+**Off by default.** Turn it on with Smart pointer in the Mouse and the Touchpad settings (or in this app's
 screen, `org.lineageos.pcsmartpointer.action.SETTINGS`). microG edition only: the Google apps edition hides
 this app and has Google's own Magic Pointer.
 
