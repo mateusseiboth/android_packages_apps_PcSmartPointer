@@ -153,8 +153,8 @@ object ActionCatalog {
     private fun buildImageIntent(base: Intent, uri: Uri): Intent =
         Intent(base).setType(IMAGE_MIME)
             .putExtra(Intent.EXTRA_STREAM, uri)
-            .setClipData(ClipData.newRawUri(null, uri))
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            .apply { clipData = ClipData.newRawUri(null, uri) }
 
     private fun copyText(host: ActionHost, text: String) =
         copyClip(host, ClipData.newPlainText(host.activity.getText(R.string.app_name), text))
