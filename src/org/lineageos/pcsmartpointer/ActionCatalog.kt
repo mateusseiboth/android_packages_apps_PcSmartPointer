@@ -3,10 +3,12 @@ package org.lineageos.pcsmartpointer
 import android.app.SearchManager
 import android.content.ActivityNotFoundException
 import android.content.ClipData
-import android.content.ClipboardManager
+import android.content.ClipDescription
 import android.content.ComponentName
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
 import android.net.Uri
 import android.util.Log
 import java.util.Locale
@@ -81,7 +83,7 @@ object ActionCatalog {
     private fun buildImageActions(host: ActionHost, target: Target): List<PointerAction> {
         val recognize = Intent(ACTION_SELECT_TEXT).setDataAndType(PROBE_IMAGE_URI, IMAGE_MIME)
         return listOfNotNull(
-            action(host, R.string.action_copy) { withImage(it, target) { uri -> copyImage(it, uri) } },
+            action(host, R.string.action_copy) { withImage(it, target, it::clipImage) { uri -> copyImage(it, uri) } },
             recognize.takeIf { isResolvable(host, it) }?.let {
                 action(host, R.string.action_find_text) { h ->
                     withImage(h, target) { uri -> start(h, buildSelectTextIntent(uri)) }
@@ -99,16 +101,17 @@ object ActionCatalog {
     private fun buildSearchImageAction(host: ActionHost, target: Target): PointerAction {
         val lens = ImageSearch.findLens(host.activity.packageManager)
         return action(host, R.string.action_search_image) { h ->
-            withImage(h, target) { uri ->
-                lens?.let { start(h, buildImageShare(uri).setComponent(it)) } ?: searchImageOnWeb(h, uri)
-            }
+            lens?.let { component ->
+                withImage(h, target) { uri -> start(h, buildImageShare(uri).setComponent(component)) }
+            } ?: withImage(h, target, h::clipImage) { uri -> searchImageOnWeb(h, uri) }
         }
     }
 
+    /** The clip is set once the browser has the focus, so the page can read it. */
     private fun searchImageOnWeb(host: ActionHost, uri: Uri) {
-        host.activity.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(buildImageClip(host, uri))
         host.showMessage(R.string.search_image_paste)
         start(host, Intent(Intent.ACTION_VIEW, ImageSearch.webUri))
+        ClipboardWriter.setAfterClose(host.activity, buildImageClip(host, uri))
     }
 
     private fun buildFileActions(host: ActionHost, target: Target): List<PointerAction> {
@@ -218,15 +221,25 @@ object ActionCatalog {
         copyClip(host, ClipData.newPlainText(host.activity.getText(R.string.app_name), text))
 
     private fun copyUri(host: ActionHost, uri: Uri) =
-        copyClip(host, ClipData.newUri(host.activity.contentResolver, host.activity.getText(R.string.app_name), uri))
+        copyClip(
+            host,
+            ClipData.newUri(host.activity.contentResolver, host.activity.getText(R.string.app_name), uri),
+            ClipboardWriter::setNow,
+        )
 
     private fun copyImage(host: ActionHost, uri: Uri) = copyClip(host, buildImageClip(host, uri))
 
+    /** The type said outright: the uri carries another user, so the resolver is not asked for it. */
     private fun buildImageClip(host: ActionHost, uri: Uri): ClipData =
-        ClipData.newUri(host.activity.contentResolver, host.activity.getText(R.string.image_label), uri)
+        ClipData(ClipDescription(host.activity.getText(R.string.image_label), arrayOf(IMAGE_MIME)), ClipData.Item(uri))
 
-    private fun copyClip(host: ActionHost, clip: ClipData) {
-        host.activity.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(clip)
+    /** Set after the window closes by default ([ClipboardWriter]), so the app below may read it. */
+    private fun copyClip(
+        host: ActionHost,
+        clip: ClipData,
+        set: (Context, ClipData) -> Unit = ClipboardWriter::setAfterClose,
+    ) {
+        set(host.activity, clip)
         host.showMessage(R.string.copied)
         host.close()
     }
@@ -239,9 +252,17 @@ object ActionCatalog {
         host.close()
     }
 
-    /** Runs [then] with a readable uri of the target's image, or says it failed. */
-    private fun withImage(host: ActionHost, target: Target, then: (Uri) -> Unit) {
-        val uri = host.cropImage(target)?.let(host::shareImage)
+    /**
+     * Runs [then] with a readable uri of the target's image, written by [store] (the cache for apps, MediaStore
+     * for the clipboard), or says it failed.
+     */
+    private fun withImage(
+        host: ActionHost,
+        target: Target,
+        store: (Bitmap) -> Uri? = host::shareImage,
+        then: (Uri) -> Unit,
+    ) {
+        val uri = host.cropImage(target)?.let(store)
         uri?.let(then) ?: host.showMessage(R.string.failed)
     }
 }

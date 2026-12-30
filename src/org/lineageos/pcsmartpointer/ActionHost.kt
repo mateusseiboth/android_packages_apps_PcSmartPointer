@@ -14,6 +14,9 @@ interface ActionHost {
     /** A content uri other apps may read, for an image this app made. */
     fun shareImage(bitmap: Bitmap): Uri?
 
+    /** A content uri for the clipboard, which SystemUI in another user reads too ([ImageStore.writeClipboard]). */
+    fun clipImage(bitmap: Bitmap): Uri?
+
     fun showMessage(resId: Int)
 
     fun openAssistant(selection: List<Target>)

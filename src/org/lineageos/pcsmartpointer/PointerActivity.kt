@@ -135,6 +135,8 @@ class PointerActivity : Activity(), ActionHost, SelectionView.Listener {
 
     override fun shareImage(bitmap: Bitmap): Uri? = ImageStore.writeShared(this, bitmap)
 
+    override fun clipImage(bitmap: Bitmap): Uri? = ImageStore.writeClipboard(this, bitmap)
+
     override fun showMessage(resId: Int) {
         Toast.makeText(applicationContext, resId, Toast.LENGTH_SHORT).show()
     }

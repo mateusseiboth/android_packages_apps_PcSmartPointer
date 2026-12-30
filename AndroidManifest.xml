@@ -130,7 +130,8 @@
             </intent-filter>
         </receiver>
 
-        <!-- Images copied, shared or sent to another app: they read them through it. -->
+        <!-- Images shared or sent to another app: they read them through it. Copied images go to MediaStore
+             (ImageStore.writeClipboard), which SystemUI in user 0 can read. -->
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="org.lineageos.pcsmartpointer.files"

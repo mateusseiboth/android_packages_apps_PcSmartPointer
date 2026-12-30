@@ -33,7 +33,7 @@ offers, for the area:
 
 | Action | What it does |
 |---|---|
-| Copy | The picture on the clipboard, paste it with Ctrl+V. Nothing is saved to Pictures. |
+| Copy | The picture on the clipboard, paste it with Ctrl+V. The clipboard keeps it in Pictures/Smart pointer/Clipboard (the 10 newest). |
 | Copy text | Opens the picture in PcViewer's Select text (offline text recognition). Shows only where PcViewer is installed. |
 | Search image | Google Lens where an app has it, else Google image search in the browser (see below). |
 | Save | A PNG in Pictures/Smart pointer. |
@@ -51,6 +51,17 @@ shortcut is always there and runs nothing in the background; the tile is not a d
 | Copy text | PcViewer Select text (asks once to download about 6 MB of language files) | Not shown: the edition has Google's viewer instead of PcViewer. Lens (Search image) has its own Text and Copy |
 
 Nothing is uploaded by this app: on the microG edition the person pastes the picture into the page.
+
+### The clipboard
+
+A copied picture (Copy, and Search image without Lens) is a PNG in MediaStore, Pictures/Smart
+pointer/Clipboard, and the clip holds its uri with the person's user in it (`content://10@media/...`).
+SystemUI shows the clipboard preview from user 0: it cannot open this app's cache FileProvider in the
+person's user (the preview stayed empty and a click on it crashed SystemUI), while MediaStore items it opens
+and hands to the editor, as with screenshots. Only the 10 newest copies stay. Share, Copy text and Lens still
+get the cache FileProvider. The clip is set half a second after the window closes (`ClipboardWriter`), once
+the app below has the focus back, so apps watching the clipboard see it; a file's uri is set at once, while
+this app still holds its grant.
 
 ### How it works
 
