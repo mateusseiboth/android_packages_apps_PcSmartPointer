@@ -8,6 +8,9 @@
     <string name="too_many">Você pode escolher até 10 itens.</string>
     <string name="close">Fechar</string>
 
+    <string name="region_hint">Arraste sobre uma área. Esc fecha.</string>
+    <string name="region_tile">Selecionar área</string>
+
     <string name="action_copy">Copiar</string>
     <string name="action_copy_all">Copiar tudo</string>
     <string name="action_search">Pesquisar</string>
@@ -17,11 +20,13 @@
     <string name="action_open">Abrir</string>
     <string name="action_copy_link">Copiar link</string>
     <string name="action_save">Salvar</string>
-    <string name="action_find_text">Texto da imagem</string>
+    <string name="action_find_text">Copiar texto</string>
+    <string name="action_search_image">Pesquisar imagem</string>
     <string name="action_open_with">Abrir com</string>
     <string name="action_ask">Perguntar</string>
     <string name="copied">Copiado. Cole com Ctrl+V.</string>
     <string name="saved">Salvo em Imagens.</string>
+    <string name="search_image_paste">Imagem copiada. Aperte Ctrl+V na página para pesquisar.</string>
     <string name="failed">Não deu certo. Tente de novo.</string>
     <string name="image_label">Imagem</string>
 

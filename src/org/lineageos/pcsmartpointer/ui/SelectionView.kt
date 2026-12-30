@@ -6,6 +6,7 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.RectF
 import android.view.MotionEvent
+import android.view.PointerIcon
 import android.view.View
 import android.view.ViewConfiguration
 import kotlin.math.hypot
@@ -18,11 +19,15 @@ import org.lineageos.pcsmartpointer.TargetKind
  * outlined. A click picks or unpicks what is under it, a drag picks the area dragged over, a click on
  * nothing closes. Everything is kept in screen pixels and drawn shifted by where this view is on the
  * screen, so it lines up even if a bar stays over part of the window.
+ *
+ * With [isSingleRegion] (the area tool) there are no things to pick: a new drag replaces the area, a click
+ * inside it does nothing, and the pointer is a crosshair.
  */
 class SelectionView(
     context: Context,
     private val screenshot: Bitmap?,
     private val listener: Listener,
+    private val isSingleRegion: Boolean = false,
 ) : View(context) {
 
     interface Listener {
@@ -43,6 +48,8 @@ class SelectionView(
     private val hoverPaint = buildStroke(context.getColor(R.color.hover), 2 * density)
     private val selectionPaint = buildStroke(context.getColor(R.color.selection), 3 * density)
     private val regionFill = Paint().apply { color = context.getColor(R.color.selection); alpha = 40 }
+    private val crosshair: PointerIcon? =
+        PointerIcon.getSystemIcon(context, PointerIcon.TYPE_CROSSHAIR).takeIf { isSingleRegion }
 
     private val origin = IntArray(2)
     private var targets: List<Target> = emptyList()
@@ -118,6 +125,9 @@ class SelectionView(
         return true
     }
 
+    override fun onResolvePointerIcon(event: MotionEvent, pointerIndex: Int): PointerIcon? =
+        crosshair ?: super.onResolvePointerIcon(event, pointerIndex)
+
     override fun onTouchEvent(event: MotionEvent): Boolean {
         TOUCH_HANDLERS[event.actionMasked]?.invoke(this, toScreenX(event), toScreenY(event))
         return true
@@ -141,6 +151,7 @@ class SelectionView(
         val dragged = region.takeIf { isDragging }
         onCancel(x, y)
         if (dragged != null) return finishRegion(dragged)
+        if (isSingleRegion && selected.any { it.hasPoint(x, y) }) return
         findTargetAt(x, y)?.let(::toggle) ?: listener.onEmptyClick()
     }
 
@@ -153,6 +164,7 @@ class SelectionView(
 
     private fun finishRegion(box: RectF) {
         if (box.width() < minRegion || box.height() < minRegion) return
+        if (isSingleRegion) selected.clear()
         toggle(Target(TargetKind.REGION, box))
     }
 

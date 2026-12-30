@@ -1,7 +1,9 @@
 // PcSmartPointer: act on what is under the pointer (copy, search, translate, share, save, ask an assistant).
 // Opened by SystemUI (pointer shake or Meta+G) through the contextual search service, which hands it a
-// screenshot and the text of the windows on screen. Off until switched on. microG edition only: the Google
-// apps edition hides it (device addons/make_addon.py) and uses Google's own pointer.
+// screenshot and the text of the windows on screen. Off until switched on, and microG edition only: the
+// Google apps edition uses Google's own pointer, and the app hides the pointer's settings there (Edition.kt).
+// The area tool (region/, Meta+Shift+S or a Quick Settings tile) takes its own screenshot and works in both
+// editions.
 package {
     default_applicable_licenses: ["Android-Apache-2.0"],
 }

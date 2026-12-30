@@ -19,12 +19,13 @@ import android.view.Display
  * the headless system user. A trampoline activity would not do: it would be the window in front when the
  * service looks at the screen.
  *
- * The same trigger while the pointer is open closes it, like on a Googlebook.
+ * The same trigger while the pointer is open closes it, like on a Googlebook. Ignored in the Google apps
+ * edition ([Edition]), where the contextual search service would open the Google app instead.
  */
 class TriggerReceiver : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent) {
-        if (!PointerSettings.isEnabled(context)) return
+        if (!PointerSettings.isEnabled(context) || !Edition.hasPointer(context)) return
         if (PointerActivity.closeShowing()) return
         val manager = context.getSystemService(ContextualSearchManager::class.java) ?: return
         val entrypoint = intent.getIntExtra(EXTRA_ENTRYPOINT, ContextualSearchManager.ENTRYPOINT_SYSTEM_ACTION)
