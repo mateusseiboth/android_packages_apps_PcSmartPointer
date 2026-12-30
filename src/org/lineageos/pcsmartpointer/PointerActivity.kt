@@ -69,6 +69,21 @@ class PointerActivity : Activity(), ActionHost, SelectionView.Listener {
         super.onDestroy()
     }
 
+    /**
+     * The service opens this with the display frozen on its own snapshot until the launch transition ends;
+     * frames drawn before that (the dim, the first pick) were left behind it until the next input. Draw again
+     * once the window is really on screen.
+     */
+    override fun onEnterAnimationComplete() {
+        super.onEnterAnimationComplete()
+        selectionView.postInvalidateOnAnimation()
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) selectionView.postInvalidateOnAnimation()
+    }
+
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
         if (keyCode != KeyEvent.KEYCODE_ESCAPE) return super.onKeyDown(keyCode, event)
         finish()

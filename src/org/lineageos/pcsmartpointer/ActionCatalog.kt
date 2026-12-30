@@ -9,20 +9,31 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.util.Log
+import java.util.Locale
 
 /** One button of the action bar. */
 class PointerAction(val label: CharSequence, val run: (ActionHost) -> Unit)
 
 /**
  * The actions for what was picked: a table from kind to its actions, and the ones that hold for several
- * picks at once. An action that needs another app (search, translate, define, text in image) shows only
- * when an installed app takes it, so nothing on the bar leads nowhere.
+ * picks at once. Search and text in image show only when an installed app takes them, so nothing on the
+ * bar leads nowhere. Translate and define always show for text: with no app for ACTION_TRANSLATE or
+ * ACTION_DEFINE (the microG edition has none) they open the same thing on the web in the browser.
  */
 object ActionCatalog {
     private const val TAG = "PcSmartPointer"
 
-    /** Answered by an app that reads text in an image (PcViewer with its text recognition). */
-    const val ACTION_RECOGNIZE_TEXT = "org.lineageos.pc.action.RECOGNIZE_TEXT"
+    /**
+     * PcViewer's "Select text" (TextSelection.ACTION_SELECT_TEXT): the picture in the data. The viewer asks
+     * to download the language files the first time, so nothing more is needed here.
+     */
+    const val ACTION_SELECT_TEXT = "org.lineageos.pcviewer.action.SELECT_TEXT"
+
+    /** Only to ask whether an app takes [ACTION_SELECT_TEXT]: its filter wants a content uri, not only a type. */
+    private val PROBE_IMAGE_URI: Uri = Uri.parse("content://org.lineageos.pcsmartpointer.files/probe.png")
+
+    private const val TRANSLATE_URL = "https://translate.google.com/"
+    private const val DICTIONARY_URL = "https://%s.wiktionary.org/wiki/Special:Search"
 
     private const val TEXT_MIME = "text/plain"
     private const val IMAGE_MIME = "image/png"
@@ -47,8 +58,8 @@ object ActionCatalog {
         val fixed = listOfNotNull(
             action(host, R.string.action_copy) { copyText(it, text) },
             startIfAny(host, R.string.action_search, Intent(Intent.ACTION_WEB_SEARCH).putExtra(SearchManager.QUERY, text)),
-            startIfAny(host, R.string.action_translate, Intent(Intent.ACTION_TRANSLATE).putExtra(Intent.EXTRA_TEXT, text)),
-            startIfAny(host, R.string.action_define, Intent(Intent.ACTION_DEFINE).putExtra(Intent.EXTRA_TEXT, text)),
+            startOrWeb(host, R.string.action_translate, Intent(Intent.ACTION_TRANSLATE).putExtra(Intent.EXTRA_TEXT, text), buildTranslateUri(text)),
+            startOrWeb(host, R.string.action_define, Intent(Intent.ACTION_DEFINE).putExtra(Intent.EXTRA_TEXT, text), buildDictionaryUri(text)),
             action(host, R.string.action_share) { share(it, buildTextShare(text)) },
         )
         return fixed + buildProcessTextActions(host, text)
@@ -67,7 +78,7 @@ object ActionCatalog {
     }
 
     private fun buildImageActions(host: ActionHost, target: Target): List<PointerAction> {
-        val recognize = Intent(ACTION_RECOGNIZE_TEXT).setType(IMAGE_MIME)
+        val recognize = Intent(ACTION_SELECT_TEXT).setDataAndType(PROBE_IMAGE_URI, IMAGE_MIME)
         return listOfNotNull(
             action(host, R.string.action_copy) { withImage(it, target) { uri -> copyImage(it, uri) } },
             action(host, R.string.action_save) { saveImage(it, target) },
@@ -76,7 +87,7 @@ object ActionCatalog {
             },
             recognize.takeIf { isResolvable(host, it) }?.let {
                 action(host, R.string.action_find_text) { h ->
-                    withImage(h, target) { uri -> start(h, buildImageIntent(recognize, uri)) }
+                    withImage(h, target) { uri -> start(h, buildSelectTextIntent(uri)) }
                 }
             },
         )
@@ -128,6 +139,30 @@ object ActionCatalog {
     private fun startIfAny(host: ActionHost, resId: Int, intent: Intent): PointerAction? =
         intent.takeIf { isResolvable(host, it) }?.let { action(host, resId) { h -> start(h, it) } }
 
+    /** The app for [intent] when there is one, else [webUri] in the browser: the action is always on the bar. */
+    private fun startOrWeb(host: ActionHost, resId: Int, intent: Intent, webUri: Uri): PointerAction {
+        val chosen = intent.takeIf { isResolvable(host, it) } ?: Intent(Intent.ACTION_VIEW, webUri)
+        return action(host, resId) { h -> start(h, chosen) }
+    }
+
+    /** Into the language of the device, from whatever the text is in. */
+    private fun buildTranslateUri(text: String): Uri =
+        Uri.parse(TRANSLATE_URL).buildUpon()
+            .appendQueryParameter("sl", "auto")
+            .appendQueryParameter("tl", findDeviceLanguage())
+            .appendQueryParameter("text", text)
+            .appendQueryParameter("op", "translate")
+            .build()
+
+    /** Wiktionary in the language of the device; its search opens the entry when the word has one. */
+    private fun buildDictionaryUri(text: String): Uri =
+        Uri.parse(DICTIONARY_URL.format(Locale.ROOT, findDeviceLanguage())).buildUpon()
+            .appendQueryParameter("search", text.trim())
+            .build()
+
+    /** "pt" for pt-BR; the tag, not Locale.language, which still says "in" for Indonesian. */
+    private fun findDeviceLanguage(): String = Locale.getDefault().toLanguageTag().substringBefore('-')
+
     private fun isResolvable(host: ActionHost, intent: Intent): Boolean =
         host.activity.packageManager
             .queryIntentActivities(intent, PackageManager.ResolveInfoFlags.of(0))
@@ -147,6 +182,11 @@ object ActionCatalog {
 
     private fun buildTextShare(text: String): Intent =
         Intent(Intent.ACTION_SEND).setType(TEXT_MIME).putExtra(Intent.EXTRA_TEXT, text)
+
+    private fun buildSelectTextIntent(uri: Uri): Intent =
+        Intent(ACTION_SELECT_TEXT).setDataAndType(uri, IMAGE_MIME)
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            .apply { clipData = ClipData.newRawUri(null, uri) }
 
     private fun buildImageShare(uri: Uri): Intent = buildImageIntent(Intent(Intent.ACTION_SEND), uri)
 
