@@ -59,10 +59,23 @@ class SelectionView(
         invalidate()
     }
 
-    /** Picks what is at the pointer's place when the pointer was opened, if nothing is picked yet. */
+    /**
+     * Picks what is at the pointer's place when the pointer was opened, if nothing is picked yet, and
+     * outlines it at once. A thing that fills most of the screen (a page or a list with a description, under
+     * a pointer resting on empty space) is only outlined: picked, it would cut the dim out of the whole
+     * screen and its outline would sit on the screen edge, so the screen looked neither dimmed nor picked.
+     */
     fun preselectAt(x: Float, y: Float) {
         if (selected.isNotEmpty()) return
-        findTargetAt(x, y)?.let(::toggle)
+        val target = findTargetAt(x, y) ?: return
+        hovered = target
+        if (target.area > findScreenArea() * MAX_PRESELECT_SHARE) return invalidate()
+        toggle(target)
+    }
+
+    private fun findScreenArea(): Float {
+        val shot = screenshot ?: return width.toFloat() * height.toFloat()
+        return shot.width.toFloat() * shot.height.toFloat()
     }
 
     override fun onLayout(changed: Boolean, left: Int, top: Int, right: Int, bottom: Int) {
@@ -173,6 +186,9 @@ class SelectionView(
     companion object {
         /** As on a Googlebook. */
         const val MAX_SELECTION = 10
+
+        /** The largest share of the screen picked by itself on open. */
+        private const val MAX_PRESELECT_SHARE = 0.5f
 
         private val TOUCH_HANDLERS: Map<Int, (SelectionView, Float, Float) -> Unit> = mapOf(
             MotionEvent.ACTION_DOWN to SelectionView::onDown,

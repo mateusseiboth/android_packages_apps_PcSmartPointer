@@ -26,8 +26,8 @@
             <action android:name="android.intent.action.DEFINE" />
         </intent>
         <intent>
-            <action android:name="org.lineageos.pc.action.RECOGNIZE_TEXT" />
-            <data android:mimeType="image/*" />
+            <action android:name="org.lineageos.pcviewer.action.SELECT_TEXT" />
+            <data android:scheme="content" android:mimeType="image/*" />
         </intent>
         <intent>
             <action android:name="android.intent.action.VIEW" />

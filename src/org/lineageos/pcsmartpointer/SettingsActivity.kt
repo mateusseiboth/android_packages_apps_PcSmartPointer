@@ -4,6 +4,7 @@ import android.app.Activity
 import android.os.Bundle
 import android.text.InputType
 import android.view.View
+import android.view.WindowInsets
 import android.widget.Button
 import android.widget.CompoundButton
 import android.widget.EditText
@@ -43,7 +44,22 @@ class SettingsActivity : Activity() {
         }
         buildPointerSection(content)
         buildAssistantSection(content)
-        setContentView(ScrollView(this).apply { addView(content) })
+        setContentView(ScrollView(this).apply {
+            addView(content)
+            setOnApplyWindowInsetsListener { view, insets -> applyBarsPadding(view, insets) }
+        })
+    }
+
+    /**
+     * Edge to edge is enforced: without this the first row sits under the window caption (desktop) or the
+     * status bar. systemBars() includes the caption bar; ime() keeps the assistant fields above the keyboard.
+     */
+    private fun applyBarsPadding(view: View, insets: WindowInsets): WindowInsets {
+        val bars = insets.getInsets(
+            WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout() or WindowInsets.Type.ime(),
+        )
+        view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+        return WindowInsets.CONSUMED
     }
 
     private fun buildPointerSection(content: LinearLayout) {

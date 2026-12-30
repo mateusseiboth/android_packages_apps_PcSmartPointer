@@ -8,13 +8,14 @@ or drag over an area, and pick an action:
 |---|---|
 | Text | Copy, Search, Translate, Define, Share, and every app that offers to work on selected text |
 | Link | Open, Copy link, Share, Copy (its text) |
-| Image or area | Copy, Save (Pictures/Smart pointer), Share, Text in image (when an app reads text in images) |
+| Image or area | Copy, Save (Pictures/Smart pointer), Share, Text in image (when PcViewer is installed) |
 | File the app in front has open | Open with, Share, Copy |
 | Several things | Copy all, Share |
 | Anything, with an assistant set | Ask (up to three suggestions, a prompt, the answer) |
 
 Up to 10 things at once. Esc, the same shake or shortcut again, or a click on nothing closes it.
-Search, Translate, Define and Text in image show only when an installed app takes them.
+Search and Text in image show only when an installed app takes them. Translate and Define always show for
+text: with no app for them they open Google Translate or Wiktionary (in the device language) in the browser.
 
 It is the open counterpart of the Googlebook's Magic Pointer, without Google and without needing an AI.
 The assistant is optional and pluggable (see below); with none, every other action works.
@@ -72,8 +73,9 @@ A new backend is one class and one line in `AssistantFactory`.
 
 ## Text in image
 
-The action sends the picture to an activity for `org.lineageos.pc.action.RECOGNIZE_TEXT` (`image/png`,
-`EXTRA_STREAM`). Any app may answer it; PcViewer's text recognition is the intended one.
+The action opens the picture in PcViewer's Select text (`org.lineageos.pcviewer.action.SELECT_TEXT`, the
+`image/png` content uri in the data). The first time, the viewer offers to download its language files
+(about 6 MB); nothing is downloaded without the person's yes.
 
 ## Checking
 
