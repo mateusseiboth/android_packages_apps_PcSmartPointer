@@ -7,7 +7,7 @@ import android.provider.Settings
  * The switches, in the person's Settings.Secure, because SystemUI (frameworks/base `pc`,
  * `contextualcursor/`) reads them to decide whether to listen for the shake and whom to open:
  * - [ENABLED]: the whole feature, 0 (off) unless the person turns it on.
- * - [SHAKE]: opening by shaking the pointer, on once the feature is on.
+ * - [SHAKE]: opening by shaking the pointer, 0 (off) unless the person turns it on (#606).
  * - [SHAKE_SENSITIVITY]: an index in SystemUI's threshold table, 0 low, 1 medium (AOSP's values), 2 high.
  */
 object PointerSettings {
@@ -19,7 +19,7 @@ object PointerSettings {
 
     fun isEnabled(context: Context): Boolean = readInt(context, ENABLED, 0) == 1
 
-    fun isShakeEnabled(context: Context): Boolean = readInt(context, SHAKE, 1) == 1
+    fun isShakeEnabled(context: Context): Boolean = readInt(context, SHAKE, 0) == 1
 
     fun getShakeSensitivity(context: Context): Int =
         readInt(context, SHAKE_SENSITIVITY, SENSITIVITY_MEDIUM)
