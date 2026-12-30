@@ -9,6 +9,10 @@
     <string name="too_many">You can pick up to 10 items.</string>
     <string name="close">Close</string>
 
+    <!-- The area tool (Meta+Shift+S or the Quick Settings tile). -->
+    <string name="region_hint">Drag over an area. Esc closes.</string>
+    <string name="region_tile">Select area</string>
+
     <!-- Actions. -->
     <string name="action_copy">Copy</string>
     <string name="action_copy_all">Copy all</string>
@@ -19,11 +23,13 @@
     <string name="action_open">Open</string>
     <string name="action_copy_link">Copy link</string>
     <string name="action_save">Save</string>
-    <string name="action_find_text">Text in image</string>
+    <string name="action_find_text">Copy text</string>
+    <string name="action_search_image">Search image</string>
     <string name="action_open_with">Open with</string>
     <string name="action_ask">Ask</string>
     <string name="copied">Copied. Paste it with Ctrl+V.</string>
     <string name="saved">Saved in Pictures.</string>
+    <string name="search_image_paste">Image copied. Press Ctrl+V on the page to search it.</string>
     <string name="failed">That did not work. Try again.</string>
     <string name="image_label">Image</string>
 

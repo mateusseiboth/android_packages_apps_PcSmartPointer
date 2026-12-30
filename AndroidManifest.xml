@@ -9,9 +9,22 @@
     <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" />
     <!-- Only the optional assistant endpoint the person types in (a local server). -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- The area tool (region/RegionCapture): the window manager's captureDisplay, and opening the frozen
+         screen from the shortcut's receiver or the tile with no animation, full screen. Signature
+         permissions, given by the platform certificate. -->
+    <uses-permission android:name="android.permission.READ_FRAME_BUFFER" />
+    <uses-permission android:name="android.permission.START_ACTIVITIES_FROM_BACKGROUND" />
+    <uses-permission android:name="android.permission.START_TASKS_FROM_RECENTS" />
+    <!-- The tile closes the shade before the picture (StatusBarManager.collapsePanels). -->
+    <uses-permission android:name="android.permission.STATUS_BAR" />
+    <!-- EditionReceiver: the pointer's settings shown or hidden by edition. -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <!-- The apps the actions hand the selection to. -->
     <queries>
+        <!-- Search image: Google Lens (ImageSearch). -->
+        <package android:name="com.google.android.googlequicksearchbox" />
+        <package android:name="com.google.ar.lens" />
         <intent>
             <action android:name="android.intent.action.PROCESS_TEXT" />
             <data android:mimeType="text/plain" />
@@ -44,8 +57,9 @@
         android:usesCleartextTraffic="true"
         android:theme="@style/Theme.PcSmartPointer">
 
-        <!-- Started only by the contextual search service, on behalf of a holder of
-             ACCESS_CONTEXTUAL_SEARCH (TriggerReceiver here, Launcher3). -->
+        <!-- Started by the contextual search service, on behalf of a holder of ACCESS_CONTEXTUAL_SEARCH
+             (TriggerReceiver here, Launcher3), and by this app itself for the area tool
+             (region/RegionCapture, action SHOW_REGION, explicit). -->
         <activity
             android:name=".PointerActivity"
             android:exported="true"
@@ -72,6 +86,39 @@
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>
+
+        <!-- Shows or hides the pointer's settings by edition (Edition), at boot and after an update. -->
+        <receiver
+            android:name=".EditionReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+
+        <!-- The area tool's shortcut (Meta+Shift+S): frameworks KeyGestureController sends it in the
+             person's user. Both editions; STATUS_BAR_SERVICE keeps apps from sending it. -->
+        <receiver
+            android:name=".region.RegionCaptureReceiver"
+            android:exported="true"
+            android:permission="android.permission.STATUS_BAR_SERVICE">
+            <intent-filter>
+                <action android:name="org.lineageos.pcsmartpointer.action.CAPTURE_REGION" />
+            </intent-filter>
+        </receiver>
+
+        <!-- The "Select area" Quick Settings tile; not a default tile, the person adds it. -->
+        <service
+            android:name=".region.RegionTileService"
+            android:exported="true"
+            android:label="@string/region_tile"
+            android:icon="@drawable/ic_region"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
 
         <!-- SystemUI sends it in the person's user on a pointer shake or Meta+G. -->
         <receiver

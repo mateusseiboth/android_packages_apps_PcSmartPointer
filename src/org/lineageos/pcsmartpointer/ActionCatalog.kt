@@ -16,9 +16,10 @@ class PointerAction(val label: CharSequence, val run: (ActionHost) -> Unit)
 
 /**
  * The actions for what was picked: a table from kind to its actions, and the ones that hold for several
- * picks at once. Search and text in image show only when an installed app takes them, so nothing on the
- * bar leads nowhere. Translate and define always show for text: with no app for ACTION_TRANSLATE or
- * ACTION_DEFINE (the microG edition has none) they open the same thing on the web in the browser.
+ * picks at once. Search and copy text (in an image) show only when an installed app takes them, so nothing
+ * on the bar leads nowhere. Translate and define always show for text: with no app for ACTION_TRANSLATE or
+ * ACTION_DEFINE (the microG edition has none) they open the same thing on the web in the browser. Search
+ * image always shows for images and areas: Lens where an app has it, else the browser ([ImageSearch]).
  */
 object ActionCatalog {
     private const val TAG = "PcSmartPointer"
@@ -81,16 +82,33 @@ object ActionCatalog {
         val recognize = Intent(ACTION_SELECT_TEXT).setDataAndType(PROBE_IMAGE_URI, IMAGE_MIME)
         return listOfNotNull(
             action(host, R.string.action_copy) { withImage(it, target) { uri -> copyImage(it, uri) } },
-            action(host, R.string.action_save) { saveImage(it, target) },
-            action(host, R.string.action_share) {
-                withImage(it, target) { uri -> share(it, buildImageShare(uri)) }
-            },
             recognize.takeIf { isResolvable(host, it) }?.let {
                 action(host, R.string.action_find_text) { h ->
                     withImage(h, target) { uri -> start(h, buildSelectTextIntent(uri)) }
                 }
             },
+            buildSearchImageAction(host, target),
+            action(host, R.string.action_save) { saveImage(it, target) },
+            action(host, R.string.action_share) {
+                withImage(it, target) { uri -> share(it, buildImageShare(uri)) }
+            },
         )
+    }
+
+    /** Lens when an app has it, else the browser with the picture on the clipboard ([ImageSearch]). */
+    private fun buildSearchImageAction(host: ActionHost, target: Target): PointerAction {
+        val lens = ImageSearch.findLens(host.activity.packageManager)
+        return action(host, R.string.action_search_image) { h ->
+            withImage(h, target) { uri ->
+                lens?.let { start(h, buildImageShare(uri).setComponent(it)) } ?: searchImageOnWeb(h, uri)
+            }
+        }
+    }
+
+    private fun searchImageOnWeb(host: ActionHost, uri: Uri) {
+        host.activity.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(buildImageClip(host, uri))
+        host.showMessage(R.string.search_image_paste)
+        start(host, Intent(Intent.ACTION_VIEW, ImageSearch.webUri))
     }
 
     private fun buildFileActions(host: ActionHost, target: Target): List<PointerAction> {
@@ -202,8 +220,10 @@ object ActionCatalog {
     private fun copyUri(host: ActionHost, uri: Uri) =
         copyClip(host, ClipData.newUri(host.activity.contentResolver, host.activity.getText(R.string.app_name), uri))
 
-    private fun copyImage(host: ActionHost, uri: Uri) =
-        copyClip(host, ClipData.newUri(host.activity.contentResolver, host.activity.getText(R.string.image_label), uri))
+    private fun copyImage(host: ActionHost, uri: Uri) = copyClip(host, buildImageClip(host, uri))
+
+    private fun buildImageClip(host: ActionHost, uri: Uri): ClipData =
+        ClipData.newUri(host.activity.contentResolver, host.activity.getText(R.string.image_label), uri)
 
     private fun copyClip(host: ActionHost, clip: ClipData) {
         host.activity.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(clip)

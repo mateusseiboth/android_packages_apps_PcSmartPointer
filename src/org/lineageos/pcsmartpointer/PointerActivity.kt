@@ -1,14 +1,10 @@
 package org.lineageos.pcsmartpointer
 
 import android.app.Activity
-import android.app.contextualsearch.CallbackToken
-import android.app.contextualsearch.ContextualSearchManager
-import android.app.contextualsearch.ContextualSearchState
 import android.graphics.Bitmap
 import android.graphics.Rect
 import android.net.Uri
 import android.os.Bundle
-import android.os.OutcomeReceiver
 import android.util.Log
 import android.view.KeyEvent
 import android.view.WindowInsets
@@ -26,10 +22,13 @@ import org.lineageos.pcsmartpointer.ui.SelectionView
 
 /**
  * The pointer itself, opened by the contextual search service (ACTION_LAUNCH_CONTEXTUAL_SEARCH) with the
- * screenshot, the token for the windows' text and the pointer's place (source bounds).
+ * screenshot, the token for the windows' text and the pointer's place (source bounds); and the area tool,
+ * opened by this app ([org.lineageos.pcsmartpointer.region.RegionCapture]) with its own screenshot.
+ * [ScreenSource] tells the two apart.
  *
  * Shows the frozen screen ([SelectionView]) and, over it, the hint and the actions for what is picked
- * ([ActionPanel]). Esc, the same trigger again (TriggerReceiver) or a click on nothing closes it.
+ * ([ActionPanel]). Esc, the same trigger again (TriggerReceiver, RegionCaptureReceiver) or a click on
+ * nothing closes it.
  */
 class PointerActivity : Activity(), ActionHost, SelectionView.Listener {
 
@@ -50,17 +49,17 @@ class PointerActivity : Activity(), ActionHost, SelectionView.Listener {
         super.onCreate(savedInstanceState)
         current = WeakReference(this)
         assistant = AssistantFactory.create(this)
-        screenshot = intent.getParcelableExtra(ContextualSearchManager.EXTRA_SCREENSHOT, Bitmap::class.java)
-        val isSecure = intent.getBooleanExtra(ContextualSearchManager.EXTRA_FLAG_SECURE_FOUND, false)
+        val source = ScreenSources.create(intent)
+        screenshot = source.screenshot
 
-        selectionView = SelectionView(this, screenshot, this)
-        panel = ActionPanel(this, HINTS.getValue(isSecure), ::close)
+        selectionView = SelectionView(this, screenshot, this, source.isSingleRegion)
+        panel = ActionPanel(this, source.hintRes, ::close)
         setContentView(FrameLayout(this).apply {
             addView(selectionView)
             addView(panel.view, panel.layoutParams)
         })
         hideSystemBars()
-        requestWindowText()
+        source.requestTargets(this, ::onTargets)
     }
 
     override fun onDestroy() {
@@ -99,22 +98,10 @@ class PointerActivity : Activity(), ActionHost, SelectionView.Listener {
         }
     }
 
-    /** The text of the windows on screen; may come once per window, so it adds up. */
-    private fun requestWindowText() {
-        val token = intent.getParcelableExtra(ContextualSearchManager.EXTRA_TOKEN, CallbackToken::class.java)
-            ?: return
-        token.getContextualSearchState(mainExecutor, object : OutcomeReceiver<ContextualSearchState, Throwable> {
-            override fun onResult(state: ContextualSearchState) = onWindowText(state)
-
-            override fun onError(error: Throwable) {
-                Log.w(TAG, "No text from the windows on screen", error)
-            }
-        })
-    }
-
-    private fun onWindowText(state: ContextualSearchState) {
+    /** The things on screen; the windows' text may come once per window, so it adds up. */
+    private fun onTargets(found: List<Target>) {
         if (isDestroyed) return
-        targets += TargetFinder.findTargets(state)
+        targets += found
         selectionView.setTargets(targets)
         intent.sourceBounds?.let { selectionView.preselectAt(it.left.toFloat(), it.top.toFloat()) }
         if (selection.isEmpty()) showActions(emptyList())
@@ -185,9 +172,6 @@ class PointerActivity : Activity(), ActionHost, SelectionView.Listener {
     companion object {
         private const val TAG = "PcSmartPointer"
         private val IMAGE_KINDS = setOf(TargetKind.IMAGE, TargetKind.REGION)
-
-        /** Protected windows come out black in the screenshot: the hint says so. */
-        private val HINTS = mapOf(false to R.string.hint, true to R.string.hint_secure)
 
         private var current: WeakReference<PointerActivity>? = null
 
