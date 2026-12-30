@@ -64,7 +64,8 @@ object RegionCapture {
             .setExclusionMask(EXCLUDE_MOUSE_CURSOR)
             .build()
         val listener = ScreenCaptureInternal.createSyncCaptureListener()
-        WindowManagerGlobal.getWindowManagerService().captureDisplay(displayId, args, listener)
+        val windowManager = WindowManagerGlobal.getWindowManagerService() ?: return null
+        windowManager.captureDisplay(displayId, args, listener)
         val buffer = listener.getBuffer() ?: return null
         val bitmap = buffer.asBitmap() ?: return null
         return Snapshot(bitmap, buffer.containsSecureLayers())
