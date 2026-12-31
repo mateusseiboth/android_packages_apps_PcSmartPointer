@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">المؤشر الذكي</string>
+
+    <!-- The frozen screen. -->
+    <string name="hint">انقر على ما تريد أو اسحب فوق منطقة. يغلق Esc.</string>
+    <string name="hint_secure">تظهر النوافذ المحمية سوداء. اسحب فوق منطقة لاختيارها.</string>
+    <string name="selected_count">تم تحديد %1$d</string>
+    <string name="too_many">يمكنك اختيار ما يصل إلى 10 عناصر.</string>
+    <string name="close">إغلاق</string>
+
+    <!-- Actions. -->
+    <string name="action_copy">نسخ</string>
+    <string name="action_copy_all">نسخ الكل</string>
+    <string name="action_search">بحث</string>
+    <string name="action_translate">ترجمة</string>
+    <string name="action_define">تعريف</string>
+    <string name="action_share">مشاركة</string>
+    <string name="action_open">فتح</string>
+    <string name="action_copy_link">نسخ الرابط</string>
+    <string name="action_save">حفظ</string>
+    <string name="action_find_text">النص في الصورة</string>
+    <string name="action_open_with">فتح باستخدام</string>
+    <string name="action_ask">اسأل</string>
+    <string name="copied">تم النسخ. الصقه باستخدام Ctrl+V.</string>
+    <string name="saved">تم الحفظ في الصور.</string>
+    <string name="failed">لم ينجح ذلك. حاول مرة أخرى.</string>
+    <string name="image_label">صورة</string>
+
+    <!-- The assistant. -->
+    <string name="ask_hint">اسأل عما اخترته</string>
+    <string name="ask_send">إرسال</string>
+    <string name="ask_waiting">في انتظار الإجابة.</string>
+    <string name="ask_failed">لم يرد المساعد. تحقق من عنوانه في إعدادات المؤشر الذكي.</string>
+
+    <!-- Settings. -->
+    <string name="settings_title">المؤشر الذكي</string>
+    <string name="settings_enabled">استخدام المؤشر الذكي</string>
+    <string name="settings_enabled_summary">هزّ المؤشر أو اضغط على Meta+G للتفاعل مع ما تحته.</string>
+    <string name="settings_shake">الفتح بهزّ المؤشر</string>
+    <string name="settings_sensitivity">حساسية الهزّ</string>
+    <string name="sensitivity_low">منخفضة</string>
+    <string name="sensitivity_medium">متوسطة</string>
+    <string name="sensitivity_high">عالية</string>
+    <string name="settings_assistant">المساعد</string>
+    <string name="settings_assistant_summary">تعمل النسخ والبحث والمشاركة والإجراءات الأخرى دون مساعد.</string>
+    <string name="assistant_none">لا شيء</string>
+    <string name="assistant_openai">مساعد على هذا الحاسوب أو الشبكة</string>
+    <string name="settings_endpoint">العنوان</string>
+    <string name="settings_endpoint_hint">http://127.0.0.1:8080/v1</string>
+    <string name="settings_model">النموذج</string>
+    <string name="settings_send_images">إرسال الصور إلى المساعد</string>
+    <string name="settings_save">حفظ</string>
+    <string name="settings_saved">تم الحفظ.</string>
+</resources>
